@@ -1,143 +1,277 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SCIENCE CLASS</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;min-height:100vh;display:flex;
- align-items:center;justify-content:center;
- background:#eaf2ff;font-family:Arial,sans-serif;
- padding:20px
-}
-.card{
- width:100%;max-width:400px;background:white;
- padding:30px 24px;border-radius:22px;
- text-align:center;box-shadow:0 8px 35px #12345620
-}
-.logo{
- width:85px;height:85px;margin:auto;
- border-radius:24px;background:#0875e1;
- display:grid;place-items:center;font-size:45px
-}
-h2{color:#0875e1;margin-bottom:8px}
-p{color:#777}
-input{
- width:100%;padding:15px;margin-top:15px;
- border:1px solid #ddd;border-radius:10px;font-size:16px
-}
-button{
- width:100%;padding:15px;margin-top:20px;
- border:0;border-radius:10px;background:#0875e1;
- color:white;font-size:17px;font-weight:bold
-}
-#message{font-size:14px;margin-top:15px}
-#dashboard{display:none}
+body{margin:0;background:#eaf2ff;font-family:Arial,sans-serif;color:#17243a}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:12px;background:#0875e1;color:white;font-weight:bold}
+input{padding:13px;border:1px solid #ddd;border-radius:10px;width:100%;margin:7px 0}
+.card{background:white;border-radius:18px;padding:24px;width:100%;max-width:420px;text-align:center;box-shadow:0 8px 30px #12345618}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.logo{font-size:42px;background:#0875e1;border-radius:22px;width:80px;height:80px;margin:auto;display:grid;place-items:center}
+h2{color:#0875e1}
+#app{display:none;max-width:850px;margin:auto;min-height:100vh;background:white}
+header{background:#0875e1;color:white;padding:16px;display:flex;justify-content:space-between;align-items:center}
+header h2{color:white;margin:0}
+.tabs{display:flex;gap:8px;padding:12px}
+.tabs button{flex:1}
+.panel{padding:14px}
+.user,.chatitem{padding:14px;border-bottom:1px solid #eee;cursor:pointer}
+.user:hover,.chatitem:hover{background:#edf5ff}
+#conversation{display:none}
+.chathead{padding:14px;background:#edf5ff;display:flex;align-items:center;gap:12px}
+#messages{height:55vh;overflow:auto;padding:15px;background:#f6f9ff}
+.bubble{background:white;border-radius:12px;padding:10px 13px;margin:8px 0;max-width:80%;width:fit-content;box-shadow:0 1px 4px #ddd;overflow-wrap:anywhere}
+.mine{background:#d9ecff;margin-left:auto}
+.sender{font-size:11px;color:#667;margin-bottom:4px}
+.sendrow{display:flex;gap:8px;padding:12px}
+.sendrow input{margin:0}
+.small{font-size:12px;color:#777}
+#status{color:#c33;font-size:13px}
 </style>
 </head>
 <body>
 
-<div class="card" id="login">
- <div class="logo">📖</div>
- <h2>SCIENCE CLASS</h2>
- <p>Welcome to our community</p>
- <input id="email" type="email" placeholder="Admin Email">
- <input id="password" type="password" placeholder="Password">
- <button id="loginBtn">LOGIN</button>
- <p id="message"></p>
- <p>Only authorized Admin can access.</p>
+<div class="center" id="login">
+ <div class="card">
+  <div class="logo">📖</div>
+  <h2>SCIENCE CLASS</h2>
+  <p>Welcome to our community</p>
+  <input id="email" type="email" placeholder="Email / Admin Email">
+  <input id="password" type="password" placeholder="Password">
+  <button id="loginBtn" style="width:100%">LOGIN</button>
+  <p id="status"></p>
+  <p class="small">Only approved members can access.</p>
+ </div>
 </div>
 
-<div class="card" id="dashboard">
- <div class="logo">📖</div>
- <h2>SCIENCE CLASS</h2>
- <h3>Welcome, Admin!</h3>
- <p>Admin login successful.</p>
- <p id="adminEmail"></p>
- <button id="logoutBtn">LOGOUT</button>
+<div id="app">
+ <header>
+  <h2>📖 SCIENCE CLASS</h2>
+  <button id="logout">LOGOUT</button>
+ </header>
+
+ <div id="home">
+  <div class="tabs">
+   <button id="usersTab">USERS</button>
+   <button id="chatsTab">CHATS</button>
+  </div>
+  <div class="panel">
+   <h3 id="listTitle">Members</h3>
+   <div id="list"></div>
+   <p id="listStatus" class="small"></p>
+  </div>
+ </div>
+
+ <div id="conversation">
+  <div class="chathead">
+   <button id="back">←</button>
+   <div><b id="chatName">Chat</b><div class="small">SCIENCE CLASS</div></div>
+  </div>
+  <div id="messages"></div>
+  <div class="sendrow">
+   <input id="messageInput" placeholder="Write a message...">
+   <button id="sendBtn">SEND</button>
+  </div>
+ </div>
 </div>
 
 <script type="module">
-import { initializeApp } from
-"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
- getAuth,
- signInWithEmailAndPassword,
- signOut
-} from
-"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+ getAuth,signInWithEmailAndPassword,signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+ getFirestore,doc,getDoc,getDocs,collection,query,where,
+ orderBy,onSnapshot,setDoc,addDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyDPFDprSSxgt32vnWId3Q-AMdLwTymodPY",
- authDomain: "science-class-7c9d9.firebaseapp.com",
- projectId: "science-class-7c9d9",
- storageBucket: "science-class-7c9d9.firebasestorage.app",
- messagingSenderId: "916731126278",
- appId: "1:916731126278:web:ffb7aef01e9c1af6ef1987"
+const firebaseConfig={
+ apiKey:"AIzaSyDPFDprSSxgt32vnWId3Q-AMdLwTymodPY",
+ authDomain:"science-class-7c9d9.firebaseapp.com",
+ projectId:"science-class-7c9d9",
+ storageBucket:"science-class-7c9d9.firebasestorage.app",
+ messagingSenderId:"916731126278",
+ appId:"1:916731126278:web:ffb7aef01e9c1af6ef1987"
 };
 
-const ADMIN_UID = "dPG3jRymhbbJjtxKsRf4R5tCgsC3";
+const ADMIN_UID="dPG3jRymhbbJjtxKsRf4R5tCgsC3";
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+let currentUser=null;
+let isAdmin=false;
+let activeChat=null;
+let stopMessages=null;
+let stopChats=null;
 
-const loginBox = document.getElementById("login");
-const dashboard = document.getElementById("dashboard");
-const message = document.getElementById("message");
+const $=id=>document.getElementById(id);
+function showStatus(t){$("status").textContent=t}
+function clean(t){return String(t||"").replace(/[<>]/g,"")}
+function showApp(){
+ $("login").style.display="none";
+ $("app").style.display="block";
+ $("home").style.display="block";
+ $("conversation").style.display="none";
+}
+function closeChat(){
+ if(stopMessages)stopMessages();
+ stopMessages=null;
+ activeChat=null;
+ $("conversation").style.display="none";
+ $("home").style.display="block";
+}
+function chatId(a,b){return [a,b].sort().join("_")}
 
-document.getElementById("loginBtn").addEventListener("click", async () => {
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
+$("loginBtn").onclick=async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ if(!email||!password){showStatus("Email aur password bharo.");return}
+ $("loginBtn").disabled=true;
+ showStatus("Please wait...");
+ try{
+  const result=await signInWithEmailAndPassword(auth,email,password);
+  currentUser=result.user;
+  isAdmin=currentUser.uid===ADMIN_UID;
 
- if(!email || !password){
-  message.textContent = "Email aur password dono bharo.";
-  return;
- }
-
- const btn = document.getElementById("loginBtn");
- btn.disabled = true;
- btn.textContent = "PLEASE WAIT...";
- message.textContent = "";
-
- try {
-  const result = await signInWithEmailAndPassword(auth,email,password);
-
-  if(result.user.uid !== ADMIN_UID){
-   await signOut(auth);
-   throw new Error("not-admin");
+  if(!isAdmin){
+   const snap=await getDoc(doc(db,"users",currentUser.uid));
+   if(!snap.exists()||snap.data().status!=="approved"){
+    await signOut(auth);
+    currentUser=null;
+    throw new Error("Your account is not approved yet.");
+   }
   }
+  showApp();
+  loadChats();
+  if(isAdmin)loadUsers();
+  else showChats();
+ }catch(e){
+  showStatus(e.message==="Your account is not approved yet."
+   ?e.message:"Login failed. Check email/password and Firebase settings.");
+ }finally{$("loginBtn").disabled=false}
+};
 
-  loginBox.style.display = "none";
-  dashboard.style.display = "block";
-  document.getElementById("adminEmail").textContent = result.user.email;
+function loadUsers(){
+ $("listTitle").textContent="Approved Members";
+ $("list").innerHTML="";
+ $("listStatus").textContent="Loading members...";
+ getDocs(collection(db,"users")).then(snap=>{
+  $("list").innerHTML="";
+  snap.forEach(d=>{
+   const u=d.data();
+   if(d.id===currentUser.uid||u.status!=="approved")return;
+   const div=document.createElement("div");
+   div.className="user";
+   div.textContent=(u.name||u.email||d.id)+" — Start Chat";
+   div.onclick=()=>openChat(d.id,u.name||u.email||d.id);
+   $("list").appendChild(div);
+  });
+  $("listStatus").textContent=$("list").children.length?"":"No approved members found.";
+ }).catch(e=>$("listStatus").textContent=e.message);
+}
 
- } catch(error) {
-  if(error.message === "not-admin"){
-   message.textContent = "Access denied: Admin account nahi hai.";
-  } else if(error.code === "auth/invalid-credential"){
-   message.textContent = "Email ya password galat hai.";
-  } else if(error.code === "auth/too-many-requests"){
-   message.textContent = "Bahut attempts hue. Thodi der baad try karo.";
-  } else {
-   message.textContent = "Login error: " + error.message;
+function showChats(){
+ $("listTitle").textContent="Your Chats";
+ $("list").innerHTML="";
+ $("listStatus").textContent="Loading chats...";
+ if(stopChats)stopChats();
+ const q=query(collection(db,"chats"),where("members","array-contains",currentUser.uid));
+ stopChats=onSnapshot(q,snap=>{
+  $("list").innerHTML="";
+  snap.forEach(d=>{
+   const c=d.data();
+   const other=c.members.find(x=>x!==currentUser.uid);
+   const div=document.createElement("div");
+   div.className="chatitem";
+   div.textContent=c.names?.[other]||"SCIENCE CLASS Member";
+   div.onclick=()=>openChat(d.id,div.textContent,true);
+   $("list").appendChild(div);
+  });
+  $("listStatus").textContent=$("list").children.length?"":"No chats yet.";
+ },e=>$("listStatus").textContent=e.message);
+}
+
+function loadChats(){
+ if(isAdmin)showChats();
+ else showChats();
+}
+
+async function openChat(otherId,name,existing=false){
+ try{
+  const id=existing?otherId:chatId(currentUser.uid,otherId);
+  const ref=doc(db,"chats",id);
+  const snap=await getDoc(ref);
+  if(!snap.exists()){
+   await setDoc(ref,{
+    members:[currentUser.uid,otherId],
+    names:{[currentUser.uid]:currentUser.email,[otherId]:name},
+    createdAt:serverTimestamp()
+   });
   }
- } finally {
-  btn.disabled = false;
-  btn.textContent = "LOGIN";
- }
+  activeChat=id;
+  $("chatName").textContent=clean(name);
+  $("home").style.display="none";
+  $("conversation").style.display="block";
+  if(stopMessages)stopMessages();
+
+  const q=query(collection(db,"chats",id,"messages"),orderBy("createdAt","asc"));
+  stopMessages=onSnapshot(q,s=>{
+   $("messages").innerHTML="";
+   s.forEach(d=>{
+    const m=d.data();
+    const bubble=document.createElement("div");
+    bubble.className="bubble"+(m.senderId===currentUser.uid?" mine":"");
+    const sender=document.createElement("div");
+    sender.className="sender";
+    sender.textContent=m.senderId===currentUser.uid?"You":"Member";
+    const body=document.createElement("div");
+    body.textContent=m.text||"";
+    bubble.append(sender,body);
+    $("messages").appendChild(bubble);
+   });
+   $("messages").scrollTop=$("messages").scrollHeight;
+  },e=>{$("listStatus").textContent=e.message});
+ }catch(e){alert("Chat error: "+e.message)}
+}
+
+$("sendBtn").onclick=async()=>{
+ const text=$("messageInput").value.trim();
+ if(!text||!activeChat)return;
+ $("sendBtn").disabled=true;
+ try{
+  await addDoc(collection(db,"chats",activeChat,"messages"),{
+   text,senderId:currentUser.uid,createdAt:serverTimestamp()
+  });
+  $("messageInput").value="";
+ }catch(e){alert("Message not sent: "+e.message)}
+ finally{$("sendBtn").disabled=false}
+};
+$("messageInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")$("sendBtn").click();
 });
-
-document.getElementById("logoutBtn").addEventListener("click",async()=>{
+$("back").onclick=closeChat;
+$("usersTab").onclick=()=>{
+ if(!isAdmin){alert("Only Admin can browse members.");return}
+ if(stopChats){stopChats();stopChats=null}
+ loadUsers();
+};
+$("chatsTab").onclick=showChats;
+$("logout").onclick=async()=>{
+ if(stopMessages)stopMessages();
+ if(stopChats)stopChats();
  await signOut(auth);
- dashboard.style.display = "none";
- loginBox.style.display = "block";
- document.getElementById("password").value = "";
- message.textContent = "";
-});
+ currentUser=null;
+ $("app").style.display="none";
+ $("login").style.display="flex";
+ $("password").value="";
+ showStatus("");
+};
 </script>
 </body>
 </html>
