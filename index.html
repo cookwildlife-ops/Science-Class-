@@ -3,70 +3,141 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCIENCE CLASS</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- min-height:100vh;
- display:flex;
- align-items:center;
- justify-content:center;
- background:#eaf2ff;
- font-family:Arial,sans-serif;
+ margin:0;min-height:100vh;display:flex;
+ align-items:center;justify-content:center;
+ background:#eaf2ff;font-family:Arial,sans-serif;
+ padding:20px
 }
-.login{
- width:90%;
- max-width:380px;
- background:white;
- padding:30px 24px;
- border-radius:22px;
- text-align:center;
- box-shadow:0 8px 35px #12345620;
+.card{
+ width:100%;max-width:400px;background:white;
+ padding:30px 24px;border-radius:22px;
+ text-align:center;box-shadow:0 8px 35px #12345620
 }
 .logo{
- width:85px;height:85px;
- margin:auto;
- border-radius:24px;
- background:#1769db;
- color:white;
- display:grid;
- place-items:center;
- font-size:45px;
+ width:85px;height:85px;margin:auto;
+ border-radius:24px;background:#0875e1;
+ display:grid;place-items:center;font-size:45px
 }
-h2{color:#1769db;margin-bottom:5px}
-p{color:#777;font-size:14px}
+h2{color:#0875e1;margin-bottom:8px}
+p{color:#777}
 input{
- width:100%;
- padding:15px;
- margin-top:15px;
- border:1px solid #d5dce8;
- border-radius:10px;
- font-size:16px;
+ width:100%;padding:15px;margin-top:15px;
+ border:1px solid #ddd;border-radius:10px;font-size:16px
 }
 button{
- width:100%;
- padding:15px;
- margin-top:20px;
- border:0;
- border-radius:10px;
- background:#1769db;
- color:white;
- font-size:17px;
- font-weight:bold;
+ width:100%;padding:15px;margin-top:20px;
+ border:0;border-radius:10px;background:#0875e1;
+ color:white;font-size:17px;font-weight:bold
 }
+#message{font-size:14px;margin-top:15px}
+#dashboard{display:none}
 </style>
 </head>
 <body>
-<div class="login">
+
+<div class="card" id="login">
  <div class="logo">📖</div>
  <h2>SCIENCE CLASS</h2>
  <p>Welcome to our community</p>
- <input type="text" placeholder="Enter User ID">
- <input type="password" placeholder="Enter Password">
- <button>LOGIN</button>
- <p>Only approved members can access.</p>
+ <input id="email" type="email" placeholder="Admin Email">
+ <input id="password" type="password" placeholder="Password">
+ <button id="loginBtn">LOGIN</button>
+ <p id="message"></p>
+ <p>Only authorized Admin can access.</p>
 </div>
+
+<div class="card" id="dashboard">
+ <div class="logo">📖</div>
+ <h2>SCIENCE CLASS</h2>
+ <h3>Welcome, Admin!</h3>
+ <p>Admin login successful.</p>
+ <p id="adminEmail"></p>
+ <button id="logoutBtn">LOGOUT</button>
+</div>
+
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import {
+ getAuth,
+ signInWithEmailAndPassword,
+ signOut
+} from
+"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyDPFDprSSxgt32vnWId3Q-AMdLwTymodPY",
+ authDomain: "science-class-7c9d9.firebaseapp.com",
+ projectId: "science-class-7c9d9",
+ storageBucket: "science-class-7c9d9.firebasestorage.app",
+ messagingSenderId: "916731126278",
+ appId: "1:916731126278:web:ffb7aef01e9c1af6ef1987"
+};
+
+const ADMIN_UID = "dPG3jRymhbbJjtxKsRf4R5tCgsC3";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const loginBox = document.getElementById("login");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+
+document.getElementById("loginBtn").addEventListener("click", async () => {
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!email || !password){
+  message.textContent = "Email aur password dono bharo.";
+  return;
+ }
+
+ const btn = document.getElementById("loginBtn");
+ btn.disabled = true;
+ btn.textContent = "PLEASE WAIT...";
+ message.textContent = "";
+
+ try {
+  const result = await signInWithEmailAndPassword(auth,email,password);
+
+  if(result.user.uid !== ADMIN_UID){
+   await signOut(auth);
+   throw new Error("not-admin");
+  }
+
+  loginBox.style.display = "none";
+  dashboard.style.display = "block";
+  document.getElementById("adminEmail").textContent = result.user.email;
+
+ } catch(error) {
+  if(error.message === "not-admin"){
+   message.textContent = "Access denied: Admin account nahi hai.";
+  } else if(error.code === "auth/invalid-credential"){
+   message.textContent = "Email ya password galat hai.";
+  } else if(error.code === "auth/too-many-requests"){
+   message.textContent = "Bahut attempts hue. Thodi der baad try karo.";
+  } else {
+   message.textContent = "Login error: " + error.message;
+  }
+ } finally {
+  btn.disabled = false;
+  btn.textContent = "LOGIN";
+ }
+});
+
+document.getElementById("logoutBtn").addEventListener("click",async()=>{
+ await signOut(auth);
+ dashboard.style.display = "none";
+ loginBox.style.display = "block";
+ document.getElementById("password").value = "";
+ message.textContent = "";
+});
+</script>
 </body>
 </html>
